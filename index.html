@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>DFrozen Mart — Keuangan & Stok UMKM Frozen Food</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon">❄️</div>
+        <div>
+          <h1>DFrozen Mart</h1>
+          <span>Keuangan &amp; Stok UMKM</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu" id="navMenu">
+        <button class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span> Dashboard
+        </button>
+        <button class="nav-item" data-tab="produk">
+          <span class="nav-icon">📦</span> Produk &amp; Stok
+        </button>
+        <button class="nav-item" data-tab="pembelian">
+          <span class="nav-icon">🛒</span> Pembelian (Stok Masuk)
+        </button>
+        <button class="nav-item" data-tab="penjualan">
+          <span class="nav-icon">💰</span> Penjualan (Stok Keluar)
+        </button>
+        <button class="nav-item" data-tab="biaya">
+          <span class="nav-icon">🧾</span> Biaya Usaha Lainnya
+        </button>
+        <button class="nav-item" data-tab="aset">
+          <span class="nav-icon">🧊</span> Aset &amp; Penyusutan
+        </button>
+        <button class="nav-item" data-tab="hutang_piutang">
+          <span class="nav-icon">💳</span> Hutang &amp; Piutang
+        </button>
+        <button class="nav-item" data-tab="penyesuaian">
+          <span class="nav-icon">⚖️</span> Penyesuaian
+        </button>
+        <button class="nav-item" data-tab="darurat">
+          <span class="nav-icon">🚨</span> Input Darurat (Laba Rugi)
+        </button>
+        <button class="nav-item" data-tab="kalkulator">
+          <span class="nav-icon">🏷️</span> Harga &amp; E-Commerce
+        </button>
+        <button class="nav-item" data-tab="laporan">
+          <span class="nav-icon">📑</span> Laporan Keuangan
+        </button>
+        <button class="nav-item" data-tab="ekspor_impor">
+          <span class="nav-icon">📤</span> Ekspor &amp; Impor
+        </button>
+        <button class="nav-item" data-tab="reset">
+          <span class="nav-icon">🔄</span> Reset Data
+        </button>
+        <button class="nav-item" data-tab="pengaturan">
+          <span class="nav-icon">⚙️</span> Pengaturan Toko
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-sm btn-full" id="btnExportBackup">💾 Backup Data (JSON)</button>
+        <label class="btn btn-outline btn-sm btn-full file-label">
+          📂 Pulihkan Data
+          <input type="file" id="inputImportBackup" accept=".json" hidden />
+        </label>
+        <button class="btn btn-danger-outline btn-sm btn-full" id="btnResetDemo">🔄 Reset ke Data Contoh</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Buka Menu">☰</button>
+        <h2 id="pageTitle">Dashboard Usaha</h2>
+        <div class="topbar-actions">
+          <span class="badge badge-info" id="todayDate"></span>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- TAB: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-section active">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Saldo Kas Usaha</div>
+              <div class="kpi-value" id="kpiKas">Rp 0</div>
+              <div class="kpi-sub">Arus kas masuk - keluar</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Nilai Stok Saat Ini</div>
+              <div class="kpi-value text-blue" id="kpiNilaiStok">Rp 0</div>
+              <div class="kpi-sub" id="kpiTotalSku">0 SKU produk</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Laba Bersih (Total)</div>
+              <div class="kpi-value text-green" id="kpiLabaBersih">Rp 0</div>
+              <div class="kpi-sub">Setelah HPP, biaya &amp; penyusutan</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Peringatan Stok Menipis</div>
+              <div class="kpi-value text-amber" id="kpiStokMenipis">0</div>
+              <div class="kpi-sub">Produk di bawah batas minimum</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Ringkasan Arus Keuangan</h3>
+              </div>
+              <div class="card-body">
+                <div class="summary-list" id="dashboardCashSummary"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Stok Menipis / Perlu Restock</h3>
+              </div>
+              <div class="card-body">
+                <div id="dashboardLowStock"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="card-header">
+              <h3>Aktivitas Transaksi Terbaru</h3>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Jenis</th>
+                    <th>Keterangan</th>
+                    <th class="text-right">Nominal</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardRecentTx"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PRODUK & STOK -->
+        <section id="tab-produk" class="tab-section">
+          <div class="section-toolbar">
+            <input type="text" id="searchProduk" class="input-search" placeholder="Cari nama produk atau kategori..." />
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-secondary" id="btnResetHpp" type="button">Reset HPP / Beli (0)</button>
+              <button class="btn btn-primary" id="btnTambahProduk">+ Tambah Produk</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama Produk</th>
+                    <th>Kategori</th>
+                    <th>Satuan</th>
+                    <th class="text-right">Stok</th>
+                    <th class="text-right">HPP / Beli</th>
+                    <th class="text-right">Harga Jual</th>
+                    <th class="text-right">Nilai Stok</th>
+                    <th class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableProduk"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PEMBELIAN -->
+        <section id="tab-pembelian" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Input Pembelian (Stok Masuk)</h3>
+              </div>
+              <div class="card-body">
+                <form id="formPembelian" class="form-stack">
+                  <div class="form-group">
+                    <label for="beliTanggal">Tanggal</label>
+                    <input type="date" id="beliTanggal" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="beliSupplier">Nama Supplier</label>
+                    <input type="text" id="beliSupplier" placeholder="Contoh: Agen Fiesta Jaya" required />
+                  </div>
+                  <div class="items-box">
+                    <div class="items-box-header">
+                      <span>Daftar Produk Dibeli</span>
+                      <button type="button" class="btn btn-outline btn-sm" id="btnAddBeliRow">+ Tambah Produk</button>
+                    </div>
+                    <div id="beliItemsContainer" class="items-container"></div>
+                  </div>
+                  <div class="total-preview">
+                    <span>Total Pembelian:</span>
+                    <strong id="beliTotalPreview">Rp 0</strong>
+                  </div>
+                  <div class="form-group">
+                    <label for="beliMetode">Pembayaran</label>
+                    <select id="beliMetode">
+                      <option value="Lunas">Tunai / Transfer (Lunas)</option>
+                      <option value="Hutang">Hutang (Tempo)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="beliCatatan">Catatan (Opsional)</label>
+                    <input type="text" id="beliCatatan" placeholder="No. nota / keterangan" />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Pembelian &amp; Tambah Stok</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Riwayat Pembelian</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Supplier</th>
+                      <th>Produk</th>
+                      <th class="text-right">Qty</th>
+                      <th class="text-right">Total</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablePembelian"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PENJUALAN -->
+        <section id="tab-penjualan" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Input Penjualan (Stok Keluar)</h3>
+              </div>
+              <div class="card-body">
+                <form id="formPenjualan" class="form-stack">
+                  <div class="form-group">
+                    <label for="jualTanggal">Tanggal</label>
+                    <input type="date" id="jualTanggal" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="jualPelanggan">Pelanggan (Opsional)</label>
+                    <input type="text" id="jualPelanggan" placeholder="Contoh: Ibu Ani / Umum" />
+                  </div>
+                  <div class="items-box">
+                    <div class="items-box-header">
+                      <span>Daftar Produk Terjual</span>
+                      <button type="button" class="btn btn-outline btn-sm" id="btnAddJualRow">+ Tambah Produk</button>
+                    </div>
+                    <div id="jualItemsContainer" class="items-container"></div>
+                  </div>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="jualDiskon">Diskon Total (Rp)</label>
+                      <input type="number" id="jualDiskon" min="0" step="100" value="0" />
+                    </div>
+                    <div class="form-group">
+                      <label for="jualMetode">Pembayaran</label>
+                      <select id="jualMetode">
+                        <option value="Tunai">Tunai</option>
+                        <option value="Transfer">Transfer Bank</option>
+                        <option value="QRIS">QRIS</option>
+                        <option value="Piutang">Piutang (Kasbon)</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="total-preview">
+                    <span>Total Penjualan:</span>
+                    <strong id="jualTotalPreview">Rp 0</strong>
+                  </div>
+                  <button type="submit" class="btn btn-success btn-full">Simpan Penjualan &amp; Kurangi Stok</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Riwayat Penjualan</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Pelanggan</th>
+                      <th>Produk</th>
+                      <th class="text-right">Qty</th>
+                      <th class="text-right">Total</th>
+                      <th class="text-right">Laba Kotor</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablePenjualan"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: BIAYA USAHA LAINNYA -->
+        <section id="tab-biaya" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Input Biaya Usaha Lainnya</h3>
+              </div>
+              <div class="card-body">
+                <form id="formBiaya" class="form-stack">
+                  <div class="form-group">
+                    <label for="biayaTanggal">Tanggal</label>
+                    <input type="date" id="biayaTanggal" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="biayaKategori">Kategori Biaya</label>
+                    <select id="biayaKategori" required>
+                      <option value="Listrik & Air">Listrik &amp; Air (Freezer)</option>
+                      <option value="Kemasan & Ice Gel">Kemasan, Plastik &amp; Ice Gel</option>
+                      <option value="Transportasi & Ongkir">Transportasi &amp; Ongkir</option>
+                      <option value="Gaji / Upah">Gaji / Upah Karyawan</option>
+                      <option value="Sewa Tempat">Sewa Tempat</option>
+                      <option value="Promosi & Iklan">Promosi &amp; Iklan</option>
+                      <option value="Lain-lain">Lain-lain</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="biayaNominal">Nominal (Rp)</label>
+                    <input type="number" id="biayaNominal" min="1" step="100" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="biayaKeterangan">Keterangan</label>
+                    <input type="text" id="biayaKeterangan" placeholder="Contoh: Token listrik bulan ini" required />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Biaya Usaha</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Riwayat Biaya Usaha</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Kategori</th>
+                      <th>Keterangan</th>
+                      <th class="text-right">Nominal</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableBiaya"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: ASET & PENYUSUTAN -->
+        <section id="tab-aset" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Tambah Aset Tetap</h3>
+              </div>
+              <div class="card-body">
+                <form id="formAset" class="form-stack">
+                  <div class="form-group">
+                    <label for="asetNama">Nama Aset</label>
+                    <input type="text" id="asetNama" placeholder="Contoh: Freezer Box 300L" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="asetTanggal">Tanggal Perolehan</label>
+                    <input type="date" id="asetTanggal" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="asetHarga">Harga Perolehan (Rp)</label>
+                    <input type="number" id="asetHarga" min="1" step="1000" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="asetUmur">Umur Ekonomis (Bulan)</label>
+                    <input type="number" id="asetUmur" min="1" step="1" value="60" required />
+                    <small class="help-text">Contoh: 60 bulan = 5 tahun</small>
+                  </div>
+                  <div class="form-group checkbox-group">
+                    <label>
+                      <input type="checkbox" id="asetCatatKas" checked />
+                      Catat sebagai pengeluaran kas pembelian aset
+                    </label>
+                  </div>
+                  <div class="total-preview">
+                    <span>Estimasi Penyusutan / Bulan:</span>
+                    <strong id="asetPenyusutanPreview">Rp 0</strong>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Aset</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Daftar Aset &amp; Penyusutan (Metode Garis Lurus)</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Aset</th>
+                      <th>Tgl Beli</th>
+                      <th class="text-right">Harga Beli</th>
+                      <th class="text-right">Penyusutan/Bln</th>
+                      <th class="text-right">Akum. Penyusutan</th>
+                      <th class="text-right">Nilai Buku</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableAset"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: LAPORAN KEUANGAN -->
+        <section id="tab-laporan" class="tab-section">
+          <div class="section-toolbar no-print">
+            <div class="filter-group">
+              <label for="laporanPeriode">Periode:</label>
+              <select id="laporanPeriode">
+                <option value="all">Semua Waktu</option>
+                <option value="today">Harian (Hari Ini)</option>
+                <option value="custom_day">Pilih Tanggal (Harian)</option>
+                <option value="this_month">Bulanan (Bulan Ini)</option>
+                <option value="last_month">Bulanan (Bulan Lalu)</option>
+                <option value="custom_month">Pilih Bulan &amp; Tahun</option>
+                <option value="this_year">Tahunan (Tahun Ini)</option>
+                <option value="custom_year">Pilih Tahun</option>
+              </select>
+              <input type="date" id="laporanTanggal" style="display:none;" />
+              <input type="month" id="laporanBulan" style="display:none;" />
+              <input type="number" id="laporanTahun" min="2000" max="2100" step="1" placeholder="Tahun" style="display:none; width:100px;" />
+            </div>
+            <button class="btn btn-primary" id="btnPrintLaporan">🖨️ Cetak / Simpan PDF</button>
+          </div>
+
+          <div class="report-grid">
+            <!-- Laba Rugi -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Laporan Laba Rugi</h3>
+              </div>
+              <div class="card-body" id="reportLabaRugi"></div>
+            </div>
+
+            <!-- Arus Kas -->
+            <div class="card">
+              <div class="card-header">
+                <h3>Laporan Arus Kas</h3>
+              </div>
+              <div class="card-body" id="reportArusKas"></div>
+            </div>
+          </div>
+
+          <!-- Neraca -->
+          <div class="card mt-16">
+            <div class="card-header">
+              <h3>Neraca (Laporan Posisi Keuangan)</h3>
+            </div>
+            <div class="card-body">
+              <div class="report-grid" id="reportNeraca"></div>
+            </div>
+          </div>
+
+          <!-- Laporan Nilai Persediaan -->
+          <div class="card mt-16">
+            <div class="card-header">
+              <h3>Laporan Nilai Persediaan (Stok Frozen Food)</h3>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th>Kategori</th>
+                    <th class="text-right">Sisa Stok</th>
+                    <th class="text-right">HPP / Unit</th>
+                    <th class="text-right">Total Nilai Stok</th>
+                    <th class="text-right">Potensi Nilai Jual</th>
+                  </tr>
+                </thead>
+                <tbody id="reportStokBody"></tbody>
+                <tfoot id="reportStokFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: HUTANG & PIUTANG -->
+        <section id="tab-hutang_piutang" class="tab-section">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Hutang Belum Lunas</div>
+              <div class="kpi-value text-red" id="kpiTotalHutang">Rp 0</div>
+              <div class="kpi-sub">Kewajiban ke supplier</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Piutang Belum Lunas</div>
+              <div class="kpi-value text-blue" id="kpiTotalPiutang">Rp 0</div>
+              <div class="kpi-sub">Tagihan ke pelanggan</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Daftar Hutang Usaha (Pembelian Tempo)</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Supplier</th>
+                      <th class="text-right">Nominal</th>
+                      <th>Status</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableHutang"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Daftar Piutang Usaha (Penjualan Kasbon)</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Pelanggan</th>
+                      <th class="text-right">Nominal</th>
+                      <th>Status</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablePiutang"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PENYESUAIAN -->
+        <section id="tab-penyesuaian" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Input Penyesuaian</h3>
+              </div>
+              <div class="card-body">
+                <form id="formPenyesuaian" class="form-stack">
+                  <div class="form-group">
+                    <label for="adjTanggal">Tanggal</label>
+                    <input type="date" id="adjTanggal" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="adjJenis">Jenis Penyesuaian</label>
+                    <select id="adjJenis" required>
+                      <option value="pendapatan">Penyesuaian Pendapatan</option>
+                      <option value="biaya">Penyesuaian Biaya</option>
+                      <option value="koreksi">Koreksi Biaya &amp; Pendapatan</option>
+                      <option value="stok">Penyesuaian Stok (Opname)</option>
+                      <option value="modal">Penyesuaian Modal Toko</option>
+                    </select>
+                  </div>
+                  <div class="form-group" id="adjProdukGroup" style="display:none;">
+                    <label for="adjProduk">Pilih Produk</label>
+                    <select id="adjProduk"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="adjArah">Arah Penyesuaian</label>
+                    <select id="adjArah">
+                      <option value="tambah">Menambah (+)</option>
+                      <option value="kurang">Mengurangi (-)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="adjNilai" id="adjNilaiLabel">Nominal (Rp)</label>
+                    <input type="number" id="adjNilai" min="1" step="1" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="adjKeterangan">Keterangan</label>
+                    <input type="text" id="adjKeterangan" placeholder="Contoh: Koreksi stok rusak / selisih kas" required />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Penyesuaian</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Riwayat Penyesuaian</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Jenis</th>
+                      <th>Keterangan</th>
+                      <th class="text-right">Nilai</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablePenyesuaian"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: INPUT DARURAT (LABA RUGI TAHUN SEBELUMNYA) -->
+        <section id="tab-darurat" class="tab-section">
+          <div class="split-layout">
+            <div class="card form-card">
+              <div class="card-header">
+                <h3>Input Manual Laba Rugi Tahun Sebelumnya</h3>
+              </div>
+              <div class="card-body">
+                <form id="formDarurat" class="form-stack">
+                  <div class="form-group">
+                    <label for="daruratTahun">Tahun</label>
+                    <input type="number" id="daruratTahun" min="2000" max="2100" step="1" value="2026" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="daruratPenjualan">Penjualan / Pendapatan (Rp)</label>
+                    <input type="number" id="daruratPenjualan" min="0" step="1" value="0" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="daruratHpp">Harga Pokok Penjualan / HPP (Rp)</label>
+                    <input type="number" id="daruratHpp" min="0" step="1" value="0" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="daruratBiaya">Biaya Operasional (Rp)</label>
+                    <input type="number" id="daruratBiaya" min="0" step="1" value="0" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="daruratKeterangan">Keterangan</label>
+                    <input type="text" id="daruratKeterangan" placeholder="Contoh: Penyesuaian Laba Rugi 2026" />
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-full">Simpan Data Laba Rugi</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Riwayat Input Darurat Laba Rugi</h3>
+              </div>
+              <div class="card-body table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tahun</th>
+                      <th class="text-right">Penjualan</th>
+                      <th class="text-right">HPP</th>
+                      <th class="text-right">Biaya</th>
+                      <th class="text-right">Laba Bersih</th>
+                      <th>Keterangan</th>
+                      <th class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableDarurat"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: RESET DATA -->
+        <section id="tab-reset" class="tab-section">
+          <div class="card">
+            <div class="card-header">
+              <h3>Menu Reset Data Aplikasi</h3>
+            </div>
+            <div class="card-body">
+              <p class="help-text" style="margin-bottom: 16px;">Pilih bagian data yang ingin di-reset. Tindakan ini tidak dapat dibatalkan.</p>
+              <div style="display:grid; gap:12px; max-width:520px;">
+                <button type="button" class="btn btn-secondary" id="btnResetPenjualan">1. Reset Data Penjualan</button>
+                <button type="button" class="btn btn-secondary" id="btnResetPembelian">2. Reset Data Pembelian</button>
+                <button type="button" class="btn btn-secondary" id="btnResetProdukNilai">3. Reset Stok, HPP, Harga Jual</button>
+                <button type="button" class="btn btn-secondary" id="btnResetLainnya">4. Reset Lainnya (Biaya, Aset, Penyesuaian, Input Darurat)</button>
+                <button type="button" class="btn btn-danger" id="btnResetSemuaData">Reset Semua Data Aplikasi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: KALKULATOR HARGA & E-COMMERCE -->
+        <section id="tab-kalkulator" class="tab-section">
+          <div class="card mb-16">
+            <div class="card-header">
+              <h3>Pengaturan Perhitungan Harga Jual &amp; E-Commerce</h3>
+            </div>
+            <div class="card-body">
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label for="calcMarginPct">Target Margin Laba (%)</label>
+                  <input type="number" id="calcMarginPct" min="0" step="1" value="25" />
+                  <small class="help-text">Dihitung dari HPP Tertinggi</small>
+                </div>
+                <div class="form-group">
+                  <label for="calcEcomFeePct">Biaya Admin E-Commerce (%)</label>
+                  <input type="number" id="calcEcomFeePct" min="0" max="90" step="0.5" value="12" />
+                  <small class="help-text">Misal: Shopee/Tokopedia/GoFood</small>
+                </div>
+                <div class="form-group">
+                  <label for="calcPackingRp">Biaya Packing / Ice Gel (Rp)</label>
+                  <input type="number" id="calcPackingRp" min="0" step="500" value="2000" />
+                  <small class="help-text">Tambahan per pesanan e-commerce</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Sinkronisasi HPP Tertinggi, Harga Jual Toko &amp; Harga E-Commerce</h3>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th class="text-right">HPP Tertinggi</th>
+                    <th class="text-center">% Margin Toko</th>
+                    <th class="text-right">Harga Jual Toko</th>
+                    <th class="text-center">% Naik E-Commerce</th>
+                    <th class="text-right">Harga Jual E-Commerce</th>
+                    <th class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableKalkulator"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: EKSPOR & IMPOR -->
+        <section id="tab-ekspor_impor" class="tab-section">
+          <div class="dashboard-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>1. Ekspor Format / Template Excel (.xlsx)</h3>
+              </div>
+              <div class="card-body form-stack">
+                <p class="help-text">Unduh file format Excel (.xlsx), isi datanya di Microsoft Excel, lalu unggah kembali di menu Impor.</p>
+                <button class="btn btn-primary" id="btnExportTemplateProduk">📥 Unduh Template Produk (.xlsx)</button>
+                <button class="btn btn-outline" id="btnExportTemplatePembelian">📥 Unduh Template Pembelian (.xlsx)</button>
+                <button class="btn btn-outline" id="btnExportTemplatePenjualan">📥 Unduh Template Penjualan (.xlsx)</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>2. Impor Data dari File Excel (.xlsx)</h3>
+              </div>
+              <div class="card-body form-stack">
+                <div class="form-group">
+                  <label for="importType">Jenis Data yang Diimpor</label>
+                  <select id="importType">
+                    <option value="produk">Data Produk</option>
+                    <option value="pembelian">Data Pembelian (Stok Masuk)</option>
+                    <option value="penjualan">Data Penjualan (Stok Keluar)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="importExcelFile">Pilih File Excel (.xlsx / .xls)</label>
+                  <input type="file" id="importExcelFile" accept=".xlsx,.xls" />
+                </div>
+                <button class="btn btn-success" id="btnProsesImportExcel">📤 Proses Impor Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB: PENGATURAN TOKO -->
+        <section id="tab-pengaturan" class="tab-section">
+          <div class="card" style="max-width: 600px;">
+            <div class="card-header">
+              <h3>Pengaturan Profil Toko</h3>
+            </div>
+            <div class="card-body">
+              <form id="formPengaturan" class="form-stack">
+                <div class="form-group">
+                  <label for="setNamaToko">Nama Toko / Usaha</label>
+                  <input type="text" id="setNamaToko" required />
+                </div>
+                <div class="form-group">
+                  <label for="setPemilik">Nama Pemilik</label>
+                  <input type="text" id="setPemilik" />
+                </div>
+                <div class="form-group">
+                  <label for="setTelepon">No. Telepon / WhatsApp</label>
+                  <input type="text" id="setTelepon" />
+                </div>
+                <div class="form-group">
+                  <label for="setAlamat">Alamat Toko</label>
+                  <input type="text" id="setAlamat" />
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan Toko</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Tambah/Edit Produk -->
+  <div class="modal-backdrop" id="modalProduk">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalProdukTitle">Tambah Produk</h3>
+        <button class="modal-close" id="closeModalProduk">&times;</button>
+      </div>
+      <form id="formProduk" class="modal-body form-stack">
+        <input type="hidden" id="prodId" />
+        <div class="form-group">
+          <label for="prodNama">Nama Produk</label>
+          <input type="text" id="prodNama" placeholder="Contoh: Nugget Ayam 500gr" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodKategori">Kategori</label>
+            <select id="prodKategori">
+              <option value="Nugget & Olahan Ayam">Nugget &amp; Olahan Ayam</option>
+              <option value="Sosis & Bakso">Sosis &amp; Bakso</option>
+              <option value="Dimsum & Siomay">Dimsum &amp; Siomay</option>
+              <option value="Seafood Beku">Seafood Beku</option>
+              <option value="Kentang & Camilan">Kentang &amp; Camilan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prodSatuan">Satuan</label>
+            <input type="text" id="prodSatuan" value="Pack" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodStok">Stok Saat Ini</label>
+            <input type="number" id="prodStok" min="0" step="1" value="0" required />
+          </div>
+          <div class="form-group">
+            <label for="prodMinStok">Batas Stok Minimum</label>
+            <input type="number" id="prodMinStok" min="0" step="1" value="5" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="prodHargaBeli">Harga Beli / HPP (Rp)</label>
+            <input type="number" id="prodHargaBeli" min="0" step="100" required />
+          </div>
+          <div class="form-group">
+            <label for="prodHargaJual">Harga Jual (Rp)</label>
+            <input type="number" id="prodHargaJual" min="0" step="100" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" id="cancelModalProduk">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Produk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "name": "DFrozen Mart — Keuangan & Stok UMKM",
+  "short_name": "DFrozen Mart",
+  "description": "Aplikasi pencatatan keuangan, stok produk, pembelian, penjualan, dan aset untuk UMKM Frozen Food.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
